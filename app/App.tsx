@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   SafeAreaView,
   StyleSheet,
@@ -84,7 +85,13 @@ export default function App() {
 
   async function sendTurn(uri: string) {
     const form = new FormData();
-    form.append('audio', { uri, name: 'speech.m4a', type: 'audio/m4a' } as unknown as Blob);
+    if (Platform.OS === 'web') {
+      // On web the recorder gives a blob: URL, so upload the actual Blob.
+      const blob = await (await fetch(uri)).blob();
+      form.append('audio', blob, 'speech.webm');
+    } else {
+      form.append('audio', { uri, name: 'speech.m4a', type: 'audio/m4a' } as unknown as Blob);
+    }
     form.append('history', JSON.stringify(messages.map(({ role, content }) => ({ role, content }))));
 
     const res = await fetch(`${SERVER_URL}/api/turn`, {
@@ -105,18 +112,19 @@ export default function App() {
   }
 
   async function play(base64: string) {
-    const file = new File(Paths.cache, `reply-${Date.now()}.mp3`);
-    await file.write(base64, { encoding: 'base64' });
+    // Web has no file cache, so play straight from a data URL there.
+    const file = Platform.OS === 'web' ? null : new File(Paths.cache, `reply-${Date.now()}.mp3`);
+    await file?.write(base64, { encoding: 'base64' });
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
 
     player.current?.remove();
-    const p = createAudioPlayer(file.uri);
+    const p = createAudioPlayer(file ? file.uri : `data:audio/mpeg;base64,${base64}`);
     player.current = p;
     setPhase('speaking');
     const sub = p.addListener('playbackStatusUpdate', (status) => {
       if (status.didJustFinish) {
         sub.remove();
-        file.delete();
+        file?.delete();
         setPhase('idle');
       }
     });
