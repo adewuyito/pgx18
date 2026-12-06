@@ -8,10 +8,8 @@ name: Android build
 #   Secret   EXPO_PUBLIC_APP_SECRET  must match APP_SECRET on the backend
 # Both are baked into the app at build time.
 
+# Manual only: Actions -> Android build -> Run workflow.
 on:
-  push:
-    branches: [main]
-    paths: ['app/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
 concurrency:
