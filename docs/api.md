@@ -27,3 +27,16 @@ Returns `{ "ok": true }`.
 
 - Stream the reply and audio so playback starts sooner.
 - Split into `/api/stt`, `/api/chat` and `/api/tts` if the app needs them on their own.
+
+## `POST /api/realtime/session`
+
+Mints a short-lived OpenAI Realtime key for the app (realtime mode). Needs `OPENAI_API_KEY` on the server.
+
+**Response:** `200 application/json`
+```json
+{ "clientSecret": "ek_...", "expiresAt": 1765000000, "model": "gpt-realtime-2.1-mini" }
+```
+
+The app then posts its WebRTC offer to `https://api.openai.com/v1/realtime/calls` with `Authorization: Bearer <clientSecret>` and gets the answer SDP back. Events (transcripts, speaking state) arrive on the `oai-events` data channel.
+
+**Errors:** `503` if `OPENAI_API_KEY` isn't set. `502` if OpenAI refuses, with its message in `error`.

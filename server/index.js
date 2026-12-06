@@ -5,6 +5,10 @@ import multer from 'multer';
 import Groq, { toFile } from 'groq-sdk';
 
 const {
+  OPENAI_API_KEY,
+  REALTIME_MODEL = 'gpt-realtime-2.1-mini',
+  REALTIME_VOICE = 'marin',
+  REALTIME_TRANSCRIBE_MODEL = 'gpt-4o-mini-transcribe',
   GROQ_API_KEY,
   ELEVENLABS_API_KEY,
   ELEVENLABS_VOICE_ID = 'JBFqnCBsd6RMkjVDRZzb',
@@ -14,11 +18,15 @@ const {
   PORT = 3000,
 } = process.env;
 
-for (const [name, value] of Object.entries({ GROQ_API_KEY, ELEVENLABS_API_KEY })) {
-  if (!value) {
-    console.error(`Missing ${name}. Copy .env.example to .env and fill it in.`);
-    process.exit(1);
-  }
+// Each mode only needs its own keys, so you can run just one.
+const realtimeReady = Boolean(OPENAI_API_KEY);
+const classicReady = Boolean(GROQ_API_KEY && ELEVENLABS_API_KEY);
+if (!realtimeReady && !classicReady) {
+  console.error(
+    'No API keys found. Copy .env.example to .env and set OPENAI_API_KEY (realtime mode) ' +
+      'and/or GROQ_API_KEY + ELEVENLABS_API_KEY (classic mode).',
+  );
+  process.exit(1);
 }
 
 const SYSTEM_PROMPT =
@@ -27,7 +35,7 @@ const SYSTEM_PROMPT =
 
 const MAX_HISTORY = 20;
 
-const groq = new Groq({ apiKey: GROQ_API_KEY });
+const groq = classicReady ? new Groq({ apiKey: GROQ_API_KEY }) : null;
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 const app = express();
 app.use(cors());
@@ -98,9 +106,54 @@ function parseHistory(raw) {
     .map(({ role, content }) => ({ role, content }));
 }
 
-app.get('/health', (_req, res) => res.json({ ok: true }));
+app.get('/health', (_req, res) =>
+  res.json({ ok: true, modes: { realtime: realtimeReady, classic: classicReady } }),
+);
+
+// Realtime mode: mint a short-lived OpenAI key so the phone can open a WebRTC call
+// straight to OpenAI. The real OPENAI_API_KEY never leaves this server.
+app.post('/api/realtime/session', async (_req, res) => {
+  if (!realtimeReady) {
+    return res.status(503).json({ error: 'Realtime mode is off: set OPENAI_API_KEY on the server' });
+  }
+  try {
+    const r = await fetch('https://api.openai.com/v1/realtime/client_secrets', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session: {
+          type: 'realtime',
+          model: REALTIME_MODEL,
+          instructions: SYSTEM_PROMPT,
+          audio: {
+            input: {
+              transcription: { model: REALTIME_TRANSCRIBE_MODEL },
+              turn_detection: { type: 'semantic_vad' },
+            },
+            output: { voice: REALTIME_VOICE },
+          },
+        },
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const message = data.error?.message ?? `OpenAI ${r.status}`;
+      console.error('realtime session failed:', message);
+      return res.status(502).json({ error: message });
+    }
+    res.json({ clientSecret: data.value, expiresAt: data.expires_at, model: REALTIME_MODEL });
+  } catch (err) {
+    console.error('realtime session failed:', err.message);
+    res.status(502).json({ error: err.message });
+  }
+});
 
 app.post('/api/turn', upload.single('audio'), async (req, res) => {
+  if (!classicReady) {
+    return res
+      .status(503)
+      .json({ error: 'Classic mode is off: set GROQ_API_KEY and ELEVENLABS_API_KEY on the server' });
+  }
   if (!req.file?.size) return res.status(400).json({ error: 'No audio received' });
 
   let history;

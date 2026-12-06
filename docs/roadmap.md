@@ -6,8 +6,11 @@
 - [ ] Run it on a phone with Expo Go
 
 ## Phase 2: feel
-- [ ] Streaming replies and audio
-- [ ] Interrupt the model while it is speaking
+- [x] Realtime audio-to-audio mode (OpenAI `gpt-realtime-2.1-mini` over WebRTC)
+- [x] Hands-free turns and interrupting (OpenAI voice activity detection)
+- [x] Animated orb for listening / thinking / speaking
+- [ ] Test realtime on a real phone with a real key
+- [ ] Orb that follows the actual audio level
 - [ ] Voice picker
 
 ## Open questions

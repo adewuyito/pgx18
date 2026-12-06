@@ -10,7 +10,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "pgx18 uses the microphone so you can talk to the AI."
-      }
+      },
+      "bundleIdentifier": "com.pgx18.app"
     },
     "android": {
       "adaptiveIcon": {
@@ -21,7 +22,14 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.RECORD_AUDIO"
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE"
+      ],
+      "package": "com.pgx18.app",
+      "blockedPermissions": [
+        "android.permission.CAMERA"
       ]
     },
     "web": {
@@ -33,7 +41,14 @@
         {
           "microphonePermission": "pgx18 uses the microphone so you can talk to the AI."
         }
-      ]
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "pgx18 uses the microphone so you can talk to the AI."
+        }
+      ],
+      "expo-dev-client"
     ]
   }
 }
