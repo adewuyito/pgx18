@@ -3,7 +3,7 @@
 ## Phase 1: basic voice chat
 - [x] Backend: `/api/turn` with Groq Whisper, the chat model, and ElevenLabs
 - [x] App: hold-to-talk recording, upload, play the reply, show messages
-- [ ] Run it on a phone with Expo Go
+- [ ] Run it on a phone (development build)
 
 ## Phase 2: feel
 - [x] Realtime audio-to-audio mode (OpenAI `gpt-realtime-2.1-mini` over WebRTC)
