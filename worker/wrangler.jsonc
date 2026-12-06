@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pgx18",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // Plain (non-secret) settings. API keys go in secrets: `npx wrangler secret put OPENAI_API_KEY`.
+  "vars": {
+    "REALTIME_MODEL": "gpt-realtime-2.1-mini",
+    "REALTIME_VOICE": "marin",
+    "REALTIME_TRANSCRIBE_MODEL": "gpt-4o-mini-transcribe",
+    "ELEVENLABS_VOICE_ID": "JBFqnCBsd6RMkjVDRZzb",
+    "CHAT_MODEL": "llama-3.3-70b-versatile",
+    "STT_MODEL": "whisper-large-v3-turbo"
+  }
+}

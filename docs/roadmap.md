@@ -16,4 +16,4 @@
 ## Open questions
 - ~~Which chat model?~~ Decided: Llama 3.3 70B on Groq.
 - **Is ElevenLabs only for now?** If it gets swapped out later, keep TTS behind one function.
-- **Where will the backend be hosted?**
+- ~~Where will the backend be hosted?~~ Decided: Cloudflare Workers.

@@ -55,8 +55,11 @@ The phone never holds a real API key. In realtime mode it gets a short-lived Ope
 ## Project layout
 
 ```
+worker/
+  src/index.js          Cloudflare Worker backend (recommended): same endpoints as server/
+  wrangler.jsonc        Worker settings
 server/
-  index.js              Express server: realtime key endpoint + hold-to-talk pipeline
+  index.js              Node/Express backend for running locally
   .env.example          All server settings
 app/
   App.tsx               Tab switcher (Realtime / Hold to talk)
@@ -73,20 +76,37 @@ docs/                   Architecture, API, roadmap
 
 ## Run it
 
-You need Node 20+, and your phone and computer on the same Wi-Fi.
+You need Node 20+. API keys: `OPENAI_API_KEY` for realtime mode (https://platform.openai.com/api-keys); for hold-to-talk mode also `GROQ_API_KEY` (https://console.groq.com/keys) and `ELEVENLABS_API_KEY` (https://elevenlabs.io/app/settings/api-keys).
 
-### 1. Start the server
+### 1. Run the backend
+
+**Option A (recommended): Cloudflare Workers, free.** No server on your laptop, and the app works on any network. `worker/` has the same endpoints as the Node server.
+
+```bash
+cd worker
+npm install
+npx wrangler login
+npx wrangler secret put OPENAI_API_KEY
+npx wrangler secret put APP_SECRET
+npm run deploy
+```
+
+Each `secret put` asks you to paste the value. Add `GROQ_API_KEY` and `ELEVENLABS_API_KEY` the same way for hold-to-talk mode. `deploy` prints your address, like `https://pgx18.<your-subdomain>.workers.dev`. Check it by opening `<that address>/health`, which shows which modes are on.
+
+**Always set `APP_SECRET` here.** The Worker is on the public internet, so without it anyone who finds the address can spend your API credit.
+
+The free plan allows about 100,000 requests a day and 10 ms of CPU per request (waiting on the AI providers doesn't count). Your OpenAI, Groq and ElevenLabs usage is billed separately. To try the Worker locally first, copy `.dev.vars.example` to `.dev.vars`, fill it in, and run `npm run dev`.
+
+**Option B: run the Node server on your computer.** Your phone must be on the same Wi-Fi.
 
 ```bash
 cd server
-cp .env.example .env
+cp .env.example .env   # fill in the keys
 npm install
 npm start
 ```
 
-In `server/.env`, set `OPENAI_API_KEY` for realtime mode (from https://platform.openai.com/api-keys). For hold-to-talk mode, also set `GROQ_API_KEY` (https://console.groq.com/keys) and `ELEVENLABS_API_KEY` (https://elevenlabs.io/app/settings/api-keys).
-
-Check it with `curl http://localhost:3000/health`, which shows which modes are on.
+Check it with `curl http://localhost:3000/health`.
 
 ### 2. Build the app onto your phone (once)
 
@@ -94,9 +114,11 @@ Realtime mode uses WebRTC, which **is not in Expo Go**. You install your own ver
 
 ```bash
 cd app
-cp .env.example .env   # set EXPO_PUBLIC_SERVER_URL to http://<your computer's Wi-Fi IP>:3000
+cp .env.example .env   # set EXPO_PUBLIC_SERVER_URL (and EXPO_PUBLIC_APP_SECRET)
 npm install
 ```
+
+`EXPO_PUBLIC_SERVER_URL` is your Worker address (`https://pgx18.<your-subdomain>.workers.dev`) or, for the Node server, `http://<your computer's Wi-Fi IP>:3000`. `EXPO_PUBLIC_APP_SECRET` must match `APP_SECRET`.
 
 Then pick one:
 - **iPhone, on a Mac with Xcode:** plug the phone in and run `npx expo run:ios --device`.
@@ -116,7 +138,7 @@ You can also try the UI in a browser with `npx expo start --web`.
 
 ## Configuration
 
-**Server (`server/.env`)**
+**Backend** (`server/.env` for Node; for the Worker, keys are `wrangler secret put` secrets and the rest are `vars` in `worker/wrangler.jsonc`)
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -136,7 +158,7 @@ You can also try the UI in a browser with `npx expo start --web`.
 
 | Variable | Purpose |
 |---|---|
-| `EXPO_PUBLIC_SERVER_URL` | Your server, e.g. `http://192.168.1.25:3000` |
+| `EXPO_PUBLIC_SERVER_URL` | Your backend: `https://pgx18.<your-subdomain>.workers.dev` or `http://192.168.1.25:3000` |
 | `EXPO_PUBLIC_APP_SECRET` | Must match `APP_SECRET` on the server, if set |
 
 Until real auth exists, setting `APP_SECRET` stops strangers from using your server and your API credit. Never commit either `.env` file; `.gitignore` already excludes them.
